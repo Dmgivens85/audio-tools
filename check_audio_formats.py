@@ -25,15 +25,20 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> int:
-    args = parse_args()
-    source = args.source.expanduser().resolve()
-
+def summarize_formats(source: Path) -> dict[str, int]:
+    source = source.expanduser().resolve()
     counts = Counter(
         path.suffix.lower()
         for path in source.rglob("*")
         if path.is_file() and path.suffix.lower() in AUDIO_EXTENSIONS
     )
+    return dict(sorted(counts.items()))
+
+
+def main() -> int:
+    args = parse_args()
+    source = args.source.expanduser().resolve()
+    counts = summarize_formats(source)
 
     if not counts:
         print("No supported audio files found.")

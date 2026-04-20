@@ -112,6 +112,47 @@ def apply_plan(planned: list[PlannedMove], copy_mode: bool) -> None:
             shutil.move(str(item.source), str(item.destination))
 
 
+def organize_audio_files(
+    source: Path,
+    destination: Path,
+    *,
+    copy_mode: bool = False,
+    recursive: bool = False,
+    dry_run: bool = False,
+) -> dict[str, object]:
+    source = source.expanduser().resolve()
+    destination = destination.expanduser().resolve()
+
+    if not source.exists() or not source.is_dir():
+        raise ValueError(f"Source folder not found: {source}")
+
+    files = iter_audio_files(source, recursive=recursive)
+    planned, collisions = plan_moves(files, destination)
+
+    if not dry_run:
+        apply_plan(planned, copy_mode=copy_mode)
+
+    action = "copied" if copy_mode else "moved"
+    return {
+        "source": str(source),
+        "destination": str(destination),
+        "copy_mode": copy_mode,
+        "recursive": recursive,
+        "dry_run": dry_run,
+        "found_files": len(files),
+        "applied_count": 0 if dry_run else len(planned),
+        "planned_count": len(planned),
+        "skipped_count": len(collisions),
+        "action": action,
+        "planned_operations": [
+            {"source": str(item.source), "destination": str(item.destination)} for item in planned
+        ],
+        "skipped_existing": [
+            {"source": str(item.source), "destination": str(item.destination)} for item in collisions
+        ],
+    }
+
+
 def main() -> int:
     args = parse_args()
     source = args.source.expanduser().resolve()
